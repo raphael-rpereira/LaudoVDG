@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Videodeglutograma — Gerador de Laudo</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #c0392b;
+    --red-light: #fdf0ef;
+    --red-border: #e8b4b0;
+    --red-selected: #c0392b;
+    --blue: #1a5276;
+    --blue-light: #eaf2fb;
+    --blue-border: #a9cce3;
+    --blue-selected: #1a5276;
+    --green: #1e8449;
+    --green-light: #eafaf1;
+    --green-border: #a9dfbf;
+    --green-selected: #1e8449;
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --border: #e0ddd6;
+    --text: #1a1a1a;
+    --text-muted: #7a7570;
+    --section-bg: #faf9f7;
+    --shadow: 0 2px 12px rgba(0,0,0,0.06);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.10);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0 0 60px 0;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 2px solid var(--border);
+    padding: 24px 40px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow);
+  }
+
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    letter-spacing: 0.02em;
+    color: var(--text);
+  }
+
+  header p {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .legend {
+    display: flex;
+    gap: 20px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+  .legend-dot.red { background: var(--red); }
+  .legend-dot.blue { background: var(--blue); }
+  .legend-dot.green { background: var(--green); }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+
+  /* Patient fields */
+  .patient-grid {
+    display: grid;
+    grid-template-columns: 1fr 160px;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .patient-grid-2 {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field-group label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+
+  .field-group input, .field-group select {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 8px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .field-group input:focus, .field-group select:focus {
+    border-color: var(--blue);
+  }
+
+  /* Section */
+  .section {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .section-header {
+    padding: 14px 20px;
+    border-bottom: 1.5px solid var(--border);
+    background: var(--section-bg);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    user-select: none;
+  }
+
+  .section-header h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+  }
+
+  .section-header .toggle-icon {
+    font-size: 18px;
+    color: var(--text-muted);
+    transition: transform 0.2s;
+  }
+
+  .section-header.collapsed .toggle-icon {
+    transform: rotate(-90deg);
+  }
+
+  .section-body {
+    padding: 20px;
+  }
+
+  .section-body.hidden {
+    display: none;
+  }
+
+  /* Subsection */
+  .subsection {
+    margin-bottom: 20px;
+  }
+
+  .subsection:last-child {
+    margin-bottom: 0;
+  }
+
+  .subsection-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Options */
+  .options-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 14px;
+  }
+
+  .opt {
+    padding: 6px 13px;
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: 1.5px solid;
+    font-family: 'DM Sans', sans-serif;
+    line-height: 1.3;
+    user-select: none;
+  }
+
+  /* RED — single select */
+  .opt.red {
+    border-color: var(--red-border);
+    background: var(--red-light);
+    color: var(--red);
+  }
+  .opt.red:hover { border-color: var(--red); background: #f9dbd8; }
+  .opt.red.selected {
+    background: var(--red-selected);
+    color: #fff;
+    border-color: var(--red-selected);
+  }
+  .opt.red.dimmed { opacity: 0.35; }
+
+  /* BLUE — multi select */
+  .opt.blue {
+    border-color: var(--blue-border);
+    background: var(--blue-light);
+    color: var(--blue);
+  }
+  .opt.blue:hover { border-color: var(--blue); background: #d4e6f1; }
+  .opt.blue.selected {
+    background: var(--blue-selected);
+    color: #fff;
+    border-color: var(--blue-selected);
+  }
+
+  /* GREEN — optional */
+  .opt.green {
+    border-color: var(--green-border);
+    background: var(--green-light);
+    color: var(--green);
+  }
+  .opt.green:hover { border-color: var(--green); background: #d5f5e3; }
+  .opt.green.selected {
+    background: var(--green-selected);
+    color: #fff;
+    border-color: var(--green-selected);
+  }
+
+  /* Type badge */
+  .type-label {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+  }
+  .type-label.red { background: var(--red-light); color: var(--red); border: 1px solid var(--red-border); }
+  .type-label.blue { background: var(--blue-light); color: var(--blue); border: 1px solid var(--blue-border); }
+  .type-label.green { background: var(--green-light); color: var(--green); border: 1px solid var(--green-border); }
+
+  /* Generate button */
+  .btn-generate {
+    display: block;
+    width: 100%;
+    max-width: 860px;
+    margin: 28px auto 0;
+    padding: 16px;
+    background: #1a1a1a;
+    color: #fff;
+    font-family: 'DM Serif Display', serif;
+    font-size: 17px;
+    letter-spacing: 0.04em;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    box-shadow: var(--shadow-lg);
+  }
+  .btn-generate:hover { background: #2d2d2d; }
+  .btn-generate:active { transform: scale(0.99); }
+
+  /* Report output */
+  #report-container {
+    display: none;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+    margin-top: 28px;
+  }
+
+  .report-header {
+    background: #1a1a1a;
+    color: #fff;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .report-header h3 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 15px;
+    letter-spacing: 0.03em;
+  }
+
+  .btn-copy {
+    padding: 7px 18px;
+    background: #fff;
+    color: #1a1a1a;
+    border: none;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .btn-copy:hover { background: #e8e8e8; }
+  .btn-copy.copied { background: #d5f5e3; color: var(--green); }
+
+  #report-text {
+    padding: 28px 32px;
+    font-family: Arial, sans-serif;
+    font-size: 11pt;
+    line-height: 1.5;
+    color: #000;
+    white-space: pre-wrap;
+    text-align: justify;
+  }
+
+  /* Divider in section */
+  .opt-row {
+    margin-bottom: 14px;
+  }
+
+  .opt-row-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Videodeglutograma — Gerador de Laudo Interativo</h1>
+  <p>Selecione as opções por categoria e gere o laudo automaticamente</p>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot red"></div> Selecione UMA opção</div>
+    <div class="legend-item"><div class="legend-dot blue"></div> Selecione uma ou MAIS opções</div>
+    <div class="legend-item"><div class="legend-dot green"></div> Campo OPCIONAL</div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- PATIENT INFO -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <h2>Dados do Paciente</h2>
+      <span class="toggle-icon">▾</span>
+    </div>
+    <div class="section-body">
+      <div class="patient-grid">
+        <div class="field-group">
+          <label>Paciente</label>
+          <input type="text" id="f-paciente" placeholder="Nome completo">
+        </div>
+        <div class="field-group">
+          <label>Data</label>
+          <input type="date" id="f-data">
+        </div>
+      </div>
+      <div class="patient-grid-2">
+        <div class="field-group">
+          <label>Diagnóstico Principal</label>
+          <input type="text" id="f-diag" placeholder="Ex.: AVC isquêmico">
+        </div>
+        <div class="field-group">
+          <label>Indicação</label>
+          <input type="text" id="f-indicacao" placeholder="">
+        </div>
+        <div class="field-group">
+          <label>Idade</label>
+          <input type="text" id="f-idade" placeholder="">
+        </div>
+        <div class="field-group">
+          <label>DN</label>
+          <input type="date" id="f-dn">
+        </div>
+      </div>
+      <div class="patient-grid" style="grid-template-columns:180px 1fr; margin-bottom:0;">
+        <div class="field-group">
+          <label>CIP</label>
+          <input type="text" id="f-cip" placeholder="">
+        </div>
+        <div class="field-group">
+          <label>Sexo</label>
+          <select id="f-sexo">
+            <option value="">— Selecione —</option>
+            <option value="F">Feminino</option>
+            <option value="M">Masculino</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TÉCNICA -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <h2>Técnica</h2>
+      <span class="toggle-icon">▾</span>
+    </div>
+    <div class="section-body">
+
+      <!-- Estado do paciente -->
+      <div class="subsection">
+        <div class="subsection-title">Estado / Responsividade</div>
+        <span class="type-label blue">Uma ou mais opções</span>
+        <div class="options-group" data-type="multi" data-key="estado">
+          <div class="opt blue" data-val="alerta">Alerta</div>
+          <div class="opt blue" data-val="ativa">Ativa</div>
+          <div class="opt blue" data-val="reativa">Reativa</div>
+          <div class="opt blue" data-val="contactuante">Contactuante</div>
+          <div class="opt blue" data-val="colaborativa">Colaborativa</div>
+          <div class="opt blue" data-val="pouco responsiva">Pouco responsiva</div>
+          <div class="opt blue" data-val="pouco colaborativa">Pouco colaborativa</div>
+          <div class="opt blue" data-val="sonolenta">Sonolenta</div>
+          <div class="opt blue" data-val="com baixa responsividade">Com baixa responsividade</div>
+        </div>
+      </div>
+
+      <!-- Qualidade vocal -->
+      <div class="subsection">
+        <div class="subsection-title">Qualidade Vocal</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="voz">
+          <div class="opt red" data-val="seca">Seca</div>
+          <div class="opt red" data-val="molhada">Molhada</div>
+          <div class="opt red" data-val="disfônica">Disfônica</div>
+        </div>
+      </div>
+
+      <!-- Via alimentação -->
+      <div class="subsection">
+        <div class="subsection-title">Via de Alimentação Prévia</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="via">
+          <div class="opt red" data-val="dieta via oral">Via Oral</div>
+          <div class="opt red" data-val="sonda nasoenteral">Nasoenteral</div>
+          <div class="opt red" data-val="gastrostomia">Gastrostomia</div>
+          <div class="opt red" data-val="dieta mista (oral e enteral)">Mista (oral e enteral)</div>
+        </div>
+      </div>
+
+      <!-- Prótese -->
+      <div class="subsection">
+        <div class="subsection-title">Prótese Dentária</div>
+        <span class="type-label green">Opcional</span>
+        <div class="options-group" data-type="radio" data-key="protese">
+          <div class="opt green" data-val="com prótese dentária bem adaptada">Com prótese bem adaptada</div>
+          <div class="opt green" data-val="com prótese dentária mal adaptada">Com prótese mal adaptada</div>
+          <div class="opt green" data-val="sem prótese dentária">Sem prótese</div>
+        </div>
+      </div>
+
+      <!-- Cânula -->
+      <div class="subsection">
+        <div class="subsection-title">Cânula de Traqueostomia</div>
+        <span class="type-label green">Opcional</span>
+        <div class="opt-row">
+          <div class="opt-row-label">Tipo:</div>
+          <div class="options-group" data-type="radio" data-key="canula_tipo">
+            <div class="opt green" data-val="cânula de traqueostomia plástica">Plástica</div>
+            <div class="opt green" data-val="cânula de traqueostomia metálica">Metálica</div>
+          </div>
+        </div>
+        <div class="opt-row">
+          <div class="opt-row-label">Cuff:</div>
+          <div class="options-group" data-type="radio" data-key="canula_cuff">
+            <div class="opt green" data-val="com cuff">Com cuff</div>
+            <div class="opt green" data-val="sem cuff">Sem cuff</div>
+          </div>
+        </div>
+        <div class="opt-row">
+          <div class="opt-row-label">Válvula de fala:</div>
+          <div class="options-group" data-type="radio" data-key="canula_valvula">
+            <div class="opt green" data-val="com uso de válvula de fala">Com válvula de fala</div>
+            <div class="opt green" data-val="sem uso de válvula de fala">Sem válvula de fala</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Posicionamento -->
+      <div class="subsection">
+        <div class="subsection-title">Posicionamento</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="posicao">
+          <div class="opt red" data-val="sentada">Sentada</div>
+          <div class="opt red" data-val="em pé">Em pé</div>
+          <div class="opt red" data-val="em cadeira de rodas">Cadeira de rodas</div>
+          <div class="opt red" data-val="na maca">Maca</div>
+        </div>
+      </div>
+
+      <!-- Apoios -->
+      <div class="subsection">
+        <div class="subsection-title">Apoios utilizados</div>
+        <span class="type-label blue">Uma ou mais opções</span>
+        <div class="options-group" data-type="multi" data-key="apoios">
+          <div class="opt blue" data-val="apoio cervical">Cervical</div>
+          <div class="opt blue" data-val="apoio nos pés">Pés</div>
+          <div class="opt blue" data-val="apoio na lateral">Lateral</div>
+        </div>
+      </div>
+
+      <!-- Projeções -->
+      <div class="subsection">
+        <div class="subsection-title">Projeções de Imagem</div>
+        <span class="type-label blue">Uma ou mais opções</span>
+        <div class="options-group" data-type="multi" data-key="projecoes">
+          <div class="opt blue" data-val="lateral">Lateral</div>
+          <div class="opt blue" data-val="frontal">Frontal</div>
+          <div class="opt blue" data-val="oblíqua esquerda">Oblíqua esquerda</div>
+        </div>
+      </div>
+
+      <!-- Consistências -->
+      <div class="subsection">
+        <div class="subsection-title">Consistências Testadas</div>
+        <span class="type-label blue">Uma ou mais opções</span>
+        <div class="options-group" data-type="multi" data-key="consistencias">
+          <div class="opt blue" data-val="líquida">Líquida</div>
+          <div class="opt blue" data-val="semilíquida">Semilíquida</div>
+          <div class="opt blue" data-val="pastosa">Pastosa</div>
+          <div class="opt blue" data-val="sólida">Sólida</div>
+        </div>
+      </div>
+
+      <!-- Volumes -->
+      <div class="subsection">
+        <div class="subsection-title">Volumes Ofertados</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="volumes">
+          <div class="opt red" data-val="no volume de 3ml">3 ml</div>
+          <div class="opt red" data-val="no volume de 5ml">5 ml</div>
+          <div class="opt red" data-val="nos volumes de 3 e 5ml">3 e 5 ml</div>
+          <div class="opt red" data-val="em goles livres">Goles livres</div>
+        </div>
+      </div>
+
+      <!-- Utensílio -->
+      <div class="subsection">
+        <div class="subsection-title">Utensílio Utilizado</div>
+        <span class="type-label blue">Uma ou mais opções</span>
+        <div class="options-group" data-type="multi" data-key="utensilios">
+          <div class="opt blue" data-val="seringa">Seringa</div>
+          <div class="opt blue" data-val="colher de metal">Colher de metal</div>
+          <div class="opt blue" data-val="__desc__colher">Colher descartável</div>
+          <div class="opt blue" data-val="__desc__copo">Copo descartável</div>
+          <div class="opt blue" data-val="__desc__canudo">Canudo descartável</div>
+        </div>
+      </div>
+
+      <!-- Quem ofertou -->
+      <div class="subsection">
+        <div class="subsection-title">Oferta realizada por</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="ofertante">
+          <div class="opt red" data-val="pela própria paciente">Pela própria paciente(e)</div>
+          <div class="opt red" data-val="pela cuidadora/familiar">Cuidadora/Familiar</div>
+          <div class="opt red" data-val="pelo técnico de enfermagem">Técnico de enfermagem</div>
+          <div class="opt red" data-val="pela fonoaudióloga">Fonoaudióloga</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ANÁLISE: FASE ORAL -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <h2>Análise — Fase Oral</h2>
+      <span class="toggle-icon">▾</span>
+    </div>
+    <div class="section-body">
+
+      <div class="subsection">
+        <div class="subsection-title">Captação, Formação e Propulsão do Bolo</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="bolo">
+          <div class="opt red" data-val="adequadas e eficientes">Adequadas e eficientes</div>
+          <div class="opt red" data-val="inadequadas e ineficientes">Inadequadas e ineficientes</div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Vedamento Labial</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="vedamento">
+          <div class="opt red" data-val="eficiente">Eficiente</div>
+          <div class="opt red" data-val="ineficiente">Ineficiente</div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Tempo do Trânsito Oral</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="transito_oral">
+          <div class="opt red" data-val="adequado">Adequado</div>
+          <div class="opt red" data-val="aumentado">Aumentado</div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Escape</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="escape_neg">
+          <div class="opt red" data-val="Não foi observado escape">Sem escape</div>
+        </div>
+        <span class="type-label blue" style="margin-top:2px;">Ou selecione os tipos observados</span>
+        <div class="options-group" data-type="multi" data-key="escape_pos">
+          <div class="opt blue" data-val="escape extra oral">Extra oral</div>
+          <div class="opt blue" data-val="escape para orofaringe">Para orofaringe</div>
+          <div class="opt blue" data-val="escape para nasofaringe">Para nasofaringe</div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Mobilidade e Força da Língua</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="lingua">
+          <div class="opt red" data-val="precisas">Precisas</div>
+          <div class="opt red" data-val="imprecisas">Imprecisas</div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Estase Intra Oral</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="estase_oral">
+          <div class="opt red" data-val="Não houve estase intra oral">Sem estase</div>
+          <div class="opt red" data-val="Houve estase intra oral após primeira deglutição">Presente após 1ª deglutição</div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Movimentos Mandibulares</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="mandibula">
+          <div class="opt red" data-val="amplos">Amplos</div>
+          <div class="opt red" data-val="reduzidos">Reduzidos</div>
+        </div>
+      </div>
+
+      <div class="subsection" id="subsec-mastigacao" style="display:none;">
+        <div class="subsection-title">Mastigação <span style="font-weight:400;font-style:italic;text-transform:none;letter-spacing:0;">(aparece ao selecionar consistência sólida)</span></div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="mastigacao_efic">
+          <div class="opt red" data-val="eficiente">Eficiente</div>
+          <div class="opt red" data-val="ineficiente">Ineficiente</div>
+        </div>
+        <span class="type-label red" style="margin-top:6px;">Tipo</span>
+        <div class="options-group" data-type="radio" data-key="mastigacao_tipo">
+          <div class="opt red" data-val="unilateral">Unilateral</div>
+          <div class="opt red" data-val="bilateral">Bilateral</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ANÁLISE: FASE FARÍNGEA -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <h2>Análise — Fase Faríngea</h2>
+      <span class="toggle-icon">▾</span>
+    </div>
+    <div class="section-body">
+
+      <div class="subsection">
+        <div class="subsection-title">Competência Velo-Faríngea</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="velo">
+          <div class="opt red" data-val="competência velo-faríngea">Competente</div>
+          <div class="opt red" data-val="incompetência velo-faríngea">Incompetente</div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Contato Base de Língua / Faringe</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="base_lingua">
+          <div class="opt red" data-val="eficaz">Eficaz</div>
+          <div class="opt red" data-val="ineficaz">Ineficaz</div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Abertura da Transição Faringo-Esofágica</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="transicao">
+          <div class="opt red" data-val="aparentemente adequada">Aparentemente adequada</div>
+          <div class="opt red" data-val="aparentemente inadequada">Aparentemente inadequada</div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Estase Faríngea</div>
+        <span class="type-label red">Única opção (grau)</span>
+        <div class="options-group" data-type="radio" data-key="estase_grau">
+          <div class="opt red" data-val="Não foi observada estase">Sem estase</div>
+          <div class="opt red" data-val="Foi observada estase discreta">Discreta</div>
+          <div class="opt red" data-val="Foi observada estase moderada">Moderada</div>
+          <div class="opt red" data-val="Foi observada estase severa">Severa</div>
+        </div>
+        <span class="type-label blue" style="margin-top:6px;">Local (se houver estase)</span>
+        <div class="options-group" data-type="multi" data-key="estase_local">
+          <div class="opt blue" data-val="parede posterior da faringe">Parede posterior da faringe</div>
+          <div class="opt blue" data-val="valéculas">Valéculas</div>
+          <div class="opt blue" data-val="recessos piriformes">Recessos piriformes</div>
+          <div class="opt blue" data-val="recessos faríngeos">Recessos faríngeos</div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Início da Deglutição Faríngea</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="inicio_deg">
+          <div class="opt red" data-val="no ângulo posterior da mandíbula">Ângulo posterior da mandíbula</div>
+          <div class="opt red" data-val="na valécula">Valécula</div>
+          <div class="opt red" data-val="na hipofaringe">Hipofaringe</div>
+          <div class="opt red" data-val="nos recessos piriformes">Recessos piriformes</div>
+          <div class="opt red" data-val="não apresentou deglutição faríngea">Não apresentou deglutição</div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Penetração / Aspiração</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="aspiracao">
+          <div class="opt red" data-val="Não foi observada penetração ou aspiração">Sem penetração ou aspiração</div>
+          <div class="opt red" data-val="Foi observada penetração laríngea sem aspiração">Penetração laríngea sem aspiração</div>
+          <div class="opt red" data-val="Foi observada aspiração antes da deglutição">Aspiração antes da deglutição</div>
+          <div class="opt red" data-val="Foi observada aspiração durante a deglutição">Aspiração durante a deglutição</div>
+          <div class="opt red" data-val="Foi observada aspiração após a deglutição">Aspiração após a deglutição</div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Tosse</div>
+        <span class="type-label green">Opcional — uma ou mais opções</span>
+        <div class="options-group" data-type="multi" data-key="tosse">
+          <div class="opt green" data-val="não apresentou reflexo de tosse">Sem reflexo de tosse</div>
+          <div class="opt green" data-val="apresentou tosse eficaz">Tosse eficaz</div>
+          <div class="opt green" data-val="apresentou tosse seca">Tosse seca</div>
+          <div class="opt green" data-val="apresentou tosse reflexa">Tosse reflexa</div>
+          <div class="opt green" data-val="apresentou tosse sob comando verbal">Tosse sob comando verbal</div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Simetria na Passagem do Bolo (região faringolaríngea)</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="simetria">
+          <div class="opt red" data-val="Verificou-se simetria durante a passagem do bolo em região faringolaríngea">Simétrica</div>
+          <div class="opt red" data-val="Verificou-se assimetria durante a passagem do bolo em região faringolaríngea">Assimétrica</div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Manobras Realizadas</div>
+        <span class="type-label green">Opcional</span>
+        <div class="options-group" data-type="multi" data-key="manobras">
+          <div class="opt green" data-val="manobra de queixo baixo">Queixo baixo</div>
+          <div class="opt green" data-val="cabeça virada para o lado prejudicado">Cabeça virada (lado prejudicado)</div>
+          <div class="opt green" data-val="cabeça inclinada para o lado não prejudicado">Cabeça inclinada (lado não prejudicado)</div>
+          <div class="opt green" data-val="manobra supra glótica">Supra glótica</div>
+          <div class="opt green" data-val="manobra super-supra glótica">Super-supra glótica</div>
+          <div class="opt green" data-val="manobra de Mendelshon">Mendelshon</div>
+          <div class="opt green" data-val="manobra de Masako">Masako</div>
+          <div class="opt green" data-val="deglutição com esforço">Deglutição com esforço</div>
+          <div class="opt green" data-val="deglutições múltiplas">Deglutições múltiplas</div>
+          <div class="opt green" data-val="tosse/pigarro">Tosse/Pigarro</div>
+          <div class="opt green" data-val="massagem submandibular">Massagem submandibular</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ANÁLISE: FASE ESOFÁGICA -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <h2>Análise — Fase Esofágica</h2>
+      <span class="toggle-icon">▾</span>
+    </div>
+    <div class="section-body">
+
+      <div class="subsection">
+        <div class="subsection-title">Músculo Cricofaríngeo</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="cricofaringeo">
+          <div class="opt red" data-val="não foi reconhecida impressão persistente do músculo cricofaríngeo">Sem impressão persistente</div>
+          <div class="opt red" data-val="foi reconhecida impressão persistente do músculo cricofaríngeo na coluna contrastada ao nível do segmento faringo-esofageano">Com impressão persistente (segmento faringo-esofageano)</div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Trânsito Esofágico</div>
+        <span class="type-label red">Única opção</span>
+        <div class="options-group" data-type="radio" data-key="transito_esof">
+          <div class="opt red" data-val="O trânsito efetuou-se livremente pelo esôfago, que tem curso e calibre normais">Livremente — curso e calibre normais</div>
+          <div class="opt red" data-val="O trânsito efetuou-se lentamente pelo esôfago, que tem curso e calibre normais">Lentamente — curso e calibre normais</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- OPINIÃO -->
+  <div class="section">
+    <div class="section-header" onclick="toggleSection(this)">
+      <h2>Opinião — Classificação O'Neil (1999)</h2>
+      <span class="toggle-icon">▾</span>
+    </div>
+    <div class="section-body">
+      <span class="type-label red">Única opção</span>
+      <div class="options-group" data-type="radio" data-key="oneil" style="flex-direction:column;gap:8px;">
+        <div class="opt red" style="border-radius:8px;padding:10px 16px;font-size:12.5px;" data-val="7 – Normal em todas as situações. Nenhuma estratégia ou tempo extra necessário."><strong>Nível 7</strong> — Normal em todas as situações. Nenhuma estratégia ou tempo extra necessário.</div>
+        <div class="opt red" style="border-radius:8px;padding:10px 16px;font-size:12.5px;" data-val="6 – Dentro dos limites funcionais/compensações espontâneas. Dieta via oral normal, deglutição funcional. Tempo extra para as refeições. Não há aspirações ou penetrações em todas as consistências."><strong>Nível 6</strong> — Dentro dos limites funcionais/compensações espontâneas. Dieta via oral normal, deglutição funcional.</div>
+        <div class="opt red" style="border-radius:8px;padding:10px 16px;font-size:12.5px;" data-val="5 – Disfagia discreta. Supervisão distante; pode necessitar de restrição de uma consistência."><strong>Nível 5</strong> — Disfagia discreta. Supervisão distante; pode necessitar de restrição de uma consistência.</div>
+        <div class="opt red" style="border-radius:8px;padding:10px 16px;font-size:12.5px;" data-val="4 – Disfagia discreta/moderada. Supervisão intermitente; restrição a uma ou duas consistências."><strong>Nível 4</strong> — Disfagia discreta/moderada. Supervisão intermitente; restrição a uma ou duas consistências.</div>
+        <div class="opt red" style="border-radius:8px;padding:10px 16px;font-size:12.5px;" data-val="3 – Disfagia moderada. Total assistência, supervisão ou estratégias; restrição a duas ou mais consistências."><strong>Nível 3</strong> — Disfagia moderada. Total assistência, supervisão ou estratégias; restrição a duas ou mais consistências.</div>
+        <div class="opt red" style="border-radius:8px;padding:10px 16px;font-size:12.5px;" data-val="2 – Disfagia moderada/grave. Máxima assistência ou uso de estratégias com via oral parcial."><strong>Nível 2</strong> — Disfagia moderada/grave. Máxima assistência ou uso de estratégias com via oral parcial.</div>
+        <div class="opt red" style="border-radius:8px;padding:10px 16px;font-size:12.5px;" data-val="1 – Disfagia grave. Via oral suspensa."><strong>Nível 1</strong> — Disfagia grave. Via oral suspensa.</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-generate" onclick="gerarLaudo()">Gerar Laudo Final ▸</button>
+
+  <!-- REPORT OUTPUT -->
+  <div id="report-container">
+    <div class="report-header">
+      <h3>Laudo Gerado</h3>
+      <button class="btn-copy" id="btn-copy" onclick="copiarLaudo()">Copiar Texto</button>
+    </div>
+    <div id="report-text"></div>
+  </div>
+
+</div>
+
+<script>
+// ─── Option interaction ────────────────────────────────────────────────
+document.addEventListener('click', function(e) {
+  const opt = e.target.closest('.opt');
+  if (!opt) return;
+  const group = opt.closest('[data-type]');
+  if (!group) return;
+
+  const type = group.dataset.type;
+  const key = group.dataset.key;
+
+  if (type === 'radio') {
+    const alreadySelected = opt.classList.contains('selected');
+    group.querySelectorAll('.opt').forEach(o => {
+      o.classList.remove('selected', 'dimmed');
+    });
+    if (!alreadySelected) {
+      opt.classList.add('selected');
+      group.querySelectorAll('.opt').forEach(o => {
+        if (o !== opt) o.classList.add('dimmed');
+      });
+    }
+  } else if (type === 'multi') {
+    opt.classList.toggle('selected');
+  }
+
+  // Escape mutual exclusion: neg ↔ pos
+  if (key === 'escape_neg') {
+    // selecting "sem escape" clears all positive escape selections
+    document.querySelectorAll('[data-key="escape_pos"] .opt').forEach(o => o.classList.remove('selected'));
+  }
+  if (key === 'escape_pos' && opt.classList.contains('selected')) {
+    // selecting any positive escape clears "sem escape"
+    document.querySelectorAll('[data-key="escape_neg"] .opt').forEach(o => o.classList.remove('selected', 'dimmed'));
+  }
+});
+
+// ─── Section toggle ───────────────────────────────────────────────────
+function toggleSection(header) {
+  header.classList.toggle('collapsed');
+  const body = header.nextElementSibling;
+  body.classList.toggle('hidden');
+}
+
+// ─── Get selected values ──────────────────────────────────────────────
+function getVal(key) {
+  const group = document.querySelector(`[data-key="${key}"]`);
+  if (!group) return '';
+  const selected = group.querySelectorAll('.opt.selected');
+  const vals = Array.from(selected).map(o => o.dataset.val);
+  return vals;
+}
+
+function getSingle(key) { return getVal(key)[0] || ''; }
+function getMulti(key) { return getVal(key); }
+function joinList(arr) {
+  if (!arr.length) return '';
+  if (arr.length === 1) return arr[0];
+  return arr.slice(0, -1).join(', ') + ' e ' + arr[arr.length - 1];
+}
+
+// ─── Gender adaptation ────────────────────────────────────────────────
+function adapt(text, sexo) {
+  if (sexo === 'M') {
+    return text
+      .replace(/\ba paciente\b/g, 'o paciente')
+      .replace(/\bA paciente\b/g, 'O paciente')
+      .replace(/\bda paciente\b/g, 'do paciente')
+      .replace(/\bela\b/g, 'ele')
+      .replace(/\bposicionada\b/g, 'posicionado')
+      .replace(/\bsentada\b/g, 'sentado')
+      .replace(/\bpela própria paciente\b/g, 'pelo próprio paciente')
+      .replace(/\bpela fonoaudióloga\b/g, 'pelo fonoaudiólogo')
+      .replace(/\bpela cuidadora\/familiar\b/g, 'pelo cuidador/familiar')
+      .replace(/\bativa\b/g, 'ativo')
+      .replace(/\breativa\b/g, 'reativo')
+      .replace(/\bcolaborativa\b/g, 'colaborativo')
+      .replace(/\bpouco responsiva\b/g, 'pouco responsivo')
+      .replace(/\bsonolenta\b/g, 'sonolento')
+      .replace(/\bseca\b/g, 'seco')
+      .replace(/\bmolhada\b/g, 'molhado')
+      .replace(/\bdisfônica\b/g, 'disfônico');
+  }
+  return text;
+}
+
+// ─── Report generator ─────────────────────────────────────────────────
+function gerarLaudo() {
+  const sexo = document.getElementById('f-sexo').value;
+  const paciente = document.getElementById('f-paciente').value.trim() || '_______________';
+  const dataEl = document.getElementById('f-data').value;
+  const data = dataEl ? new Date(dataEl + 'T12:00:00').toLocaleDateString('pt-BR') : '_______________';
+  const diag = document.getElementById('f-diag').value.trim() || '_______________';
+  const indicacao = document.getElementById('f-indicacao').value.trim() || '_______________';
+  const idade = document.getElementById('f-idade').value.trim() || '_______________';
+  const dnEl = document.getElementById('f-dn').value;
+  const dn = dnEl ? new Date(dnEl + 'T12:00:00').toLocaleDateString('pt-BR') : '_______________';
+  const cip = document.getElementById('f-cip').value.trim() || '_______________';
+
+  // TÉCNICA
+  const estadoVals = getMulti('estado');
+  const estado = estadoVals.length ? joinList(estadoVals) : '_______________';
+  const voz = getSingle('voz') || '_______________';
+  const via = getSingle('via') || '_______________';
+  const posicao = getSingle('posicao') || '_______________';
+  const projecoes = joinList(getMulti('projecoes')) || '_______________';
+  const consistencias = joinList(getMulti('consistencias')) || '_______________';
+  const volumes = getSingle('volumes') || '_______________';
+
+  // Utensílios: agrupar descartáveis
+  const utRaw = getMulti('utensilios');
+  const utNormais = utRaw.filter(v => !v.startsWith('__desc__'));
+  const utDescMap = { '__desc__colher': 'colher', '__desc__copo': 'copo', '__desc__canudo': 'canudo' };
+  const utDescNomes = utRaw.filter(v => v.startsWith('__desc__')).map(v => utDescMap[v]);
+  let utFinal = [...utNormais];
+  if (utDescNomes.length === 1) {
+    utFinal.push(utDescNomes[0] + ' descartável');
+  } else if (utDescNomes.length > 1) {
+    utFinal.push(utDescNomes.slice(0, -1).join(', ') + ' e ' + utDescNomes[utDescNomes.length - 1] + ' descartáveis');
+  }
+  const utensilios = utFinal.length ? joinList(utFinal) : '_______________';
+
+  const ofertante = getSingle('ofertante') || '_______________';
+
+  // Apoios
+  const apoios = getMulti('apoios');
+  const apoioStr = apoios.length ? ' com ' + joinList(apoios) : '';
+
+  // Prótese
+  const protese = getSingle('protese');
+  const proteseStr = protese ? ', ' + protese : '';
+
+  // Cânula
+  const canulaT = getSingle('canula_tipo');
+  const canulaC = getSingle('canula_cuff');
+  const canulaV = getSingle('canula_valvula');
+  let canulaStr = '';
+  if (canulaT) {
+    const parts = [canulaT, canulaC, canulaV].filter(Boolean);
+    canulaStr = ', em uso de ' + parts.join(', ');
+  }
+
+  const artigo = sexo === 'M' ? 'o' : 'a';
+  const pronome = sexo === 'M' ? 'o' : 'a';
+
+  let laudo = `VIDEODEGLUTOGRAMA\n\nPaciente: ${paciente}     Data: ${data}\nDiagnóstico principal: ${diag}\nIndicação: ${indicacao}     Idade: ${idade}     DN: ${dn}\nCIP: ${cip}\nSexo: ${sexo || '___'}\n\nTÉCNICA:\n\nO exame videofluoroscópico da deglutição foi realizado com ${artigo} paciente ${estado} e com qualidade vocal ${voz}. Se alimentando previamente por ${via}${proteseStr}${canulaStr}, posicionad${sexo === 'M' ? 'o' : 'a'} ${posicao}${apoioStr}. Foram obtidas imagens nas projeções ${projecoes}. Foi utilizado contraste baritado Bariogel®, diluído com água formando as diferentes consistências, a saber: ${consistencias}, ${volumes}. Ofertados em ${utensilios}, ${ofertante}.\n\n`;
+
+  const bolo = getSingle('bolo') || '_______________';
+  const vedamento = getSingle('vedamento') || '_______________';
+  const transitoOral = getSingle('transito_oral') || '_______________';
+
+  // Escape: "sem escape" OU lista de tipos
+  const escapeNeg = getSingle('escape_neg');
+  const escapePos = getMulti('escape_pos');
+  let escape;
+  if (escapeNeg) {
+    escape = 'Não foi observado escape';
+  } else if (escapePos.length) {
+    const tipos = joinList(escapePos.map(v => v.replace('escape ', '')));
+    escape = 'Foi observado escape ' + tipos;
+  } else {
+    escape = '_______________';
+  }
+
+  const lingua = getSingle('lingua') || '_______________';
+  const estaseOral = getSingle('estase_oral') || '_______________';
+  const mandibula = getSingle('mandibula') || '_______________';
+
+  // Mastigação: só incluída se consistência sólida foi selecionada
+  const consistenciasVals = getMulti('consistencias');
+  const temSolida = consistenciasVals.includes('sólida');
+  const mastigacaoEfic = getSingle('mastigacao_efic');
+  const mastigacaoTipo = getSingle('mastigacao_tipo');
+  let mastigacaoStr = '';
+  if (temSolida) {
+    const efic = mastigacaoEfic || '_______________';
+    const tipo = mastigacaoTipo || '_______________';
+    mastigacaoStr = ` A mastigação foi ${efic}, ${tipo}.`;
+  }
+
+  laudo += `ANÁLISE:\n\nA análise anatômica e funcional da deglutição durante a fase oral demonstrou captação, formação e propulsão do bolo alimentar ${bolo}, vedamento labial ${vedamento}, tempo do trânsito oral ${transitoOral}. ${escape}. Mobilidade e força da língua ${lingua}. ${estaseOral}, movimentos mandibulares ${mandibula} durante a abertura bucal.${mastigacaoStr}\n\n`;
+
+  // FASE FARÍNGEA
+  const velo = getSingle('velo') || '_______________';
+  const baseLingua = getSingle('base_lingua') || '_______________';
+  const transicao = getSingle('transicao') || '_______________';
+  const estaseGrau = getSingle('estase_grau') || '_______________';
+  const estaseLocal = getMulti('estase_local');
+  let estaseStr = estaseGrau;
+  if (estaseLocal.length && estaseGrau !== 'Não foi observada estase') {
+    estaseStr += ' de alimento em ' + joinList(estaseLocal);
+  }
+  const inicioDeg = getSingle('inicio_deg') || '_______________';
+  const aspiracao = getSingle('aspiracao') || '_______________';
+
+  // Tosse: opcional, múltipla
+  const tosseVals = getMulti('tosse');
+  const tosseStr = tosseVals.length ? 'A' + (artigo === 'o' ? '' : '') + ' paciente ' + joinList(tosseVals) + '.' : '';
+
+  const simetria = getSingle('simetria') || '_______________';
+  const manobras = getMulti('manobras');
+  let manobraStr = '';
+  if (manobras.length) {
+    manobraStr = ` Foram realizadas ${joinList(manobras)}.`;
+  }
+
+  laudo += `Durante a fase faríngea verificou-se ${velo}, contato da base de língua e faringe ${baseLingua}, abertura da transição faringo-esofágica ${transicao}. ${estaseStr}. A deglutição faríngea foi iniciada ${inicioDeg}. ${aspiracao}.${tosseStr ? ' ' + tosseStr : ''} ${simetria}.${manobraStr}\n\n`;
+
+  // FASE ESOFÁGICA
+  const cricofaringeo = getSingle('cricofaringeo') || '_______________';
+  const transitoEsof = getSingle('transito_esof') || '_______________';
+
+  laudo += `Em fase esofágica, ${cricofaringeo}. Ausência de divertículo de Zenker. ${transitoEsof}.\n\n`;
+
+  // OPINIÃO
+  const oneil = getSingle('oneil');
+  if (oneil) {
+    laudo += `OPINIÃO:\n\nDe acordo com a Escala Funcional de Ingestão por Via Oral de O'Neil KH. et al., 1999, ${artigo} paciente encontra-se no:\n\nNível ${oneil}`;
+  } else {
+    laudo += `OPINIÃO:\n\nDe acordo com a Escala Funcional de Ingestão por Via Oral de O'Neil KH. et al., 1999, ${artigo} paciente encontra-se no:\n\nNível _______________`;
+  }
+
+  // Gender adaptation
+  laudo = adapt(laudo, sexo);
+
+  document.getElementById('report-text').textContent = laudo;
+  document.getElementById('report-container').style.display = 'block';
+  document.getElementById('report-container').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ─── Copy ─────────────────────────────────────────────────────────────
+function copiarLaudo() {
+  const text = document.getElementById('report-text').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('btn-copy');
+    btn.textContent = '✓ Copiado!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = 'Copiar Texto';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
+
+// Set today's date
+document.getElementById('f-data').value = new Date().toISOString().split('T')[0];
+
+// ─── Show/hide mastigação based on sólida ────────────────────────────
+function atualizarMastigacao() {
+  const solida = document.querySelector('[data-key="consistencias"] .opt[data-val="sólida"]');
+  const bloco = document.getElementById('subsec-mastigacao');
+  if (solida && solida.classList.contains('selected')) {
+    bloco.style.display = '';
+  } else {
+    bloco.style.display = 'none';
+    // limpar seleções de mastigação se oculto
+    bloco.querySelectorAll('.opt').forEach(o => o.classList.remove('selected', 'dimmed'));
+  }
+}
+
+document.querySelector('[data-key="consistencias"]').addEventListener('click', function() {
+  setTimeout(atualizarMastigacao, 10);
+});
+</script>
+</body>
+</html>
